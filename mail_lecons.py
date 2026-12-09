@@ -39,6 +39,10 @@ def _cle(h):
     return hashlib.sha1(f"{h['date']}|{h['matiere']}|{h['texte']}|{noms}".encode()).hexdigest()[:16]
 
 
+def _cle_doc(d):
+    return hashlib.sha1(f"classroom|{d.get('fichier', '')}".encode()).hexdigest()[:16]
+
+
 def _etat_precedent(url):
     """Clés déjà envoyées, lues sur la page publiée. set() si aucune ; None si inconnu."""
     if not url:
@@ -91,6 +95,15 @@ def _message(data, eleve, a_venir, nouveaux, telecharger):
                     joindre(p, matiere)
         for t in [t for t in ds if t["matiere"] == matiere]:
             lignes.append(f"CONTRÔLE le {_date_fr(t['date'])}" + (f" : {t['texte']}" if t.get("texte") else ""))
+        docs_cls = [d for d in data.get("classroom", []) if d["matiere"] == matiere]
+        if docs_cls:
+            lignes += ["", "Documents Classroom récents :"]
+            for d in docs_cls:
+                marque = "  [NOUVEAU]" if _cle_doc(d) in nouveaux else ""
+                lignes.append(f"- {d['nom']}" + (f" (thème : {d['theme']})" if d.get("theme") else "") + marque)
+                if d.get("texte"):
+                    lignes.append("  Contenu du document :\n" + _coupe(d["texte"], 4000))
+                joindre(d, matiere)
         cours = [c for c in data.get("cahier", []) if c["matiere"] == matiere][:5]
         if cours:
             lignes += ["", "Ce qu'on a vu en cours récemment :"]
@@ -130,7 +143,7 @@ def envoyer(data, eleve, destinataire, dossier_etat, url_etat, telecharger, demo
     (état du passage précédent) ; telecharger(chemin) -> bytes d'un document joint ou None."""
     today = data["maj"][:10]
     a_venir = sorted([h for h in data["devoirs"] if h["date"] >= today], key=lambda h: h["date"])
-    cles = {_cle(h) for h in a_venir}
+    cles = {_cle(h) for h in a_venir} | {_cle_doc(d) for d in data.get("classroom", [])}
     nom_etat = f"mail-{eleve.lower()}.json"
     precedent = set() if demo else _etat_precedent(url_etat)
     if precedent is None:

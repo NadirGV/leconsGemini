@@ -222,10 +222,15 @@ function contexte(dev) {
       (c.pj || []).forEach(p => p.texte && out.push("  Document « " + p.nom + " » :\n" + coupe(p.texte, 3000)));
     });
   }
+  const cls = (donnees.classroom || []).filter(d => norm(d.matiere) === m);
+  if (cls.length) {
+    out.push("\nDocuments Classroom récents de cette matière :");
+    cls.forEach(d => out.push("- « " + d.nom + " »" + (d.theme ? " (thème : " + d.theme + ")" : "") + (d.texte ? " :\n" + coupe(d.texte, 4000) : "")));
+  }
   const ds = (donnees.ds || []).filter(t => norm(t.matiere) === m && t.date >= iso(new Date()));
   ds.forEach(t => out.push("Contrôle prévu le " + dateFr(t.date) + (t.texte ? " : " + t.texte : "")));
   let txt = out.join("\n");
-  return txt.length > 24000 ? txt.slice(0, 24000) + " […]" : txt;
+  return txt.length > 40000 ? txt.slice(0, 40000) + " […]" : txt;
 }
 
 function consignes(dev) {
