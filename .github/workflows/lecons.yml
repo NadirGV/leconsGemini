@@ -1,0 +1,46 @@
+name: Leçons Gemini
+
+on:
+  schedule:
+    # Trente minutes après chaque passage du projet Kindle (devoirsSohan), heure de Dubaï :
+    - cron: "47 12-17 * * *"   # de 16 h 47 à 21 h 47
+    - cron: "41 4 * * *"       # 8 h 41
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Page tuteur et e-mail des leçons
+        env:
+          SOURCE_URL: ${{ secrets.SOURCE_URL }}
+          PAGE_SLUG: ${{ secrets.PAGE_SLUG }}
+          MAIL_USER: ${{ secrets.MAIL_USER }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_TO_SOHAN: ${{ secrets.MAIL_TO_SOHAN }}
+        run: python lecons.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Nouvelle tentative de publication (erreur passagère de GitHub)
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 90
+      - if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
