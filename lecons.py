@@ -15,6 +15,7 @@ import os
 import shutil
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import mail_lecons
@@ -27,7 +28,8 @@ def lecteur(source):
     def lire(chemin):
         try:
             if source.startswith("http"):
-                with urllib.request.urlopen(source.rstrip("/") + "/" + chemin.lstrip("/"), timeout=60) as r:
+                url = source.rstrip("/") + "/" + urllib.parse.quote(chemin.lstrip("/"))
+                with urllib.request.urlopen(url, timeout=60) as r:
                     return r.read()
             with open(os.path.join(source, chemin), "rb") as f:
                 return f.read()
